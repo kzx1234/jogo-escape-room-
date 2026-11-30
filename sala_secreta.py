@@ -25,6 +25,7 @@ st.markdown("""
         border: 1px solid #d4af37;
         border-radius: 5px;
         transition: 0.3s;
+        width: 100%;
     }
     .stButton>button:hover {
         background-color: #d4af37;
@@ -66,8 +67,10 @@ if 'init' not in st.session_state:
     st.session_state.iniciado = False
     st.session_state.tempo_inicio = 0
     st.session_state.fim_jogo = False
+    st.session_state.vitoria = False
 
 def log(mensagem):
+    # Adiciona a mensagem no topo da lista de logs
     st.session_state.logs.insert(0, mensagem)
 
 def add_pontos(pontos):
@@ -94,12 +97,11 @@ with col_pistas:
 
 st.write("---")
 
-# Botão Iniciar / Lógica do Tempo
+# Botão Iniciar / Lógica do Tempo (CORRIGIDO)
 if not st.session_state.iniciado and not st.session_state.fim_jogo:
     if st.button("▶ INICIAR O JOGO"):
         st.session_state.iniciado = True
         st.session_state.tempo_inicio = time.time()
-        st.rerun()
 
 if st.session_state.iniciado and not st.session_state.fim_jogo:
     # Atualiza o tempo baseado no tempo real decorrido
@@ -111,7 +113,7 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
         st.session_state.iniciado = False
         st.rerun()
     
-    # Lógica para atualizar o timer sozinho na tela
+    # Atualiza o timer sozinho na tela
     time.sleep(1)
     st.rerun()
 
@@ -127,15 +129,15 @@ st.markdown(f'<div class="log-box">{log_text}</div>', unsafe_allow_html=True)
 # ==========================================
 if st.session_state.iniciado and not st.session_state.fim_jogo:
     st.write("### 🕵️ Ações:")
+    
+    # Linha 1 de botões
     col1, col2, col3 = st.columns(3)
     
-    # 1. MESA
     with col1:
         if st.button("🪑 Investigar Mesa"):
-            log("Você examina a mesa. Está coberta de poeira. Alguém esteve aqui.")
+            log("Você examina a mesa. Está coberta de poeira. Alguém esteve aqui há pouco tempo.")
             st.rerun()
 
-    # 2. GAVETA (Chave)
     with col2:
         if st.button("🗄️ Abrir Gaveta"):
             if not st.session_state.chave:
@@ -144,24 +146,23 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
                 add_pontos(100)
                 log("🎉 PARABÉNS! Você encontrou uma chave antiga no fundo da gaveta!")
             else:
-                log("A gaveta está vazia.")
+                log("A gaveta está vazia agora.")
             st.rerun()
 
-    # 3. ESTANTE (Pista 2)
     with col3:
         if st.button("📚 Olhar Estante"):
             if not st.session_state.pistas["2"]:
                 st.session_state.pistas["2"] = True
                 add_inventario("Número 2 (Livro)")
                 add_pontos(50)
-                log("Você folheia um livro e encontra o número 2!")
+                log("Você folheia um livro velho e encontra o número 2 anotado!")
             else:
                 log("A estante já foi revirada.")
             st.rerun()
 
+    # Linha 2 de botões
     col4, col5, col6 = st.columns(3)
 
-    # 4. ARMÁRIO (Pista 8)
     with col4:
         if st.button("🚪 Abrir Armário"):
             if not st.session_state.pistas["8"]:
@@ -173,7 +174,6 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
                 log("O armário está vazio.")
             st.rerun()
 
-    # 5. QUADRO (Pista 5 e Saída)
     with col5:
         if st.button("🖼️ Investigar Quadro"):
             if not st.session_state.pistas["5"]:
@@ -187,12 +187,11 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
                     add_pontos(200)
                     log("🚪 Você encontrou uma PORTA SECRETA atrás do quadro! Use a chave!")
                 else:
-                    log("Você vê algo atrás do quadro, mas precisa de mais pistas e da chave.")
+                    log("Você vê algo atrás do quadro, mas precisa de mais pistas e da chave para abrir.")
             else:
                 log("A porta secreta já está aberta.")
             st.rerun()
 
-    # 6. COFRE
     with col6:
         if st.button("🔐 Abrir Cofre"):
             if not all(st.session_state.pistas.values()):
@@ -221,7 +220,7 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
                     log("Excelente! Enigma resolvido! O número 1 foi revelado.")
                     st.rerun()
                 else:
-                    log("Resposta incorreta. Tente novamente!")
+                    log("Resposta incorreta no enigma. Tente novamente!")
                     st.rerun()
 
     # Cofre
@@ -244,30 +243,33 @@ if st.session_state.iniciado and not st.session_state.fim_jogo:
 
     # Ação de Escapar
     if st.session_state.saida and st.session_state.chave:
+        st.write("---")
         st.write("### 🚪 A PORTA SECRETA ESTÁ ABERTA!")
         if st.button("🔑 USAR A CHAVE E ESCAPAR"):
             st.session_state.fim_jogo = True
             st.session_state.iniciado = False
+            st.session_state.vitoria = True
             add_pontos(300)
             st.rerun()
 
 # ==========================================
 # INVENTÁRIO
 # ==========================================
-st.write("---")
-st.write("### 🎒 Inventário")
-if not st.session_state.inventario:
-    st.write("Seu inventário está vazio.")
-else:
-    for item in st.session_state.inventario:
-        st.write(f"- {item}")
+if st.session_state.iniciado or st.session_state.fim_jogo:
+    st.write("---")
+    st.write("### 🎒 Inventário")
+    if not st.session_state.inventario:
+        st.write("Seu inventário está vazio.")
+    else:
+        for item in st.session_state.inventario:
+            st.write(f"- {item}")
 
 # ==========================================
 # TELA FINAL (VITÓRIA / DERROTA)
 # ==========================================
 if st.session_state.fim_jogo:
     st.write("---")
-    if st.session_state.tempo_restante > 0:
+    if st.session_state.vitoria:
         st.balloons()
         st.success("""
         ### 🏆 PARABÉNS! VOCÊ CONSEGUIU ESCAPAR!
@@ -285,7 +287,7 @@ if st.session_state.fim_jogo:
     st.write(f"**Pontuação Final:** {st.session_state.pontuacao} pontos")
     
     if st.button("🔄 JOGAR NOVAMENTE"):
-        # Limpa o estado e reinicia
+        # Limpa o estado e reinicia o jogo
         for key in list(st.session_state.keys()):
             del st.session_state[key]
         st.rerun()
